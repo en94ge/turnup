@@ -4,7 +4,7 @@ Host it. Fill it. Get paid when they turn up.
 TurnUp is an events platform for small organizers (football, chess, gaming, parties) built on Solana. A ticket doubles as a registration. Ticket money sits in an on-chain vault and is released to the organizer only after 80% of tickets are checked in at the gate.
 
 ## Program (devnet)
-- Program Id: `PASTE_PROGRAM_ID_AFTER_DEPLOY`
+- Program Id: `8erFN5YzEY5fWwU3RuTwnUGE122bNYUHxEYwbawCP8ZT`
 - Rust / Anchor 1.2 program in `programs/turnup`
 
 ## What the program does
