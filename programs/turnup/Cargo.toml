@@ -1,0 +1,24 @@
+[package]
+name = "turnup"
+version = "0.1.0"
+description = "Escrow vault for event tickets: money is released only after check-ins prove the event happened"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "turnup"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = "1.2.2"
+anchor-spl = "1.2.2"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
