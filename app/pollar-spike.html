@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pollar check</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; background: #0e0e10; color: #f4f4f5; }
+  input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #17171a; color: inherit; margin: 6px 0; box-sizing: border-box; }
+  button { padding: 10px 14px; border-radius: 8px; border: 0; background: #f4f4f5; color: #111; font-weight: 600; margin: 6px 6px 6px 0; cursor: pointer; }
+  pre { background: #17171a; padding: 12px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+</style>
+</head>
+<body>
+<h2>Pollar check</h2>
+<p>Paste your <b>pub_testnet_</b> key (the public one), then press Start. Send me a screenshot of the result.</p>
+<input id="key" value="pub_testnet_97bc0a5b57afcab5f39e4900c2e9b54d">
+<button onclick="start()">Start</button>
+<button onclick="google()">Try Google login</button>
+<pre id="out">Waiting…</pre>
+<script type="module">
+import * as Pollar from "https://esm.sh/@pollar/core@0.12.0";
+const out = document.getElementById("out");
+const log = (t, v) => { out.textContent += "\n" + t + ": " + (typeof v === "string" ? v : JSON.stringify(v, (k, x) => (typeof x === "function" ? "[fn]" : x instanceof Uint8Array ? "[bytes]" : x), 1)); };
+let client = null;
+window.start = async () => {
+  out.textContent = "Running…";
+  try {
+    log("exports", Object.keys(Pollar));
+    client = new Pollar.PollarClient({ apiKey: document.getElementById("key").value.trim(), stellarNetwork: "testnet" });
+    await client.ready();
+    log("origin", location.origin);
+    log("wallet adapters", (client.listWalletAdapters ? client.listWalletAdapters() : []).map((a) => a.type || a.id || a));
+    log("network", client.getNetwork());
+    log("auth state", client.getAuthState());
+  } catch (e) { log("ERROR", String((e && e.message) || e)); }
+};
+window.google = async () => {
+  try { if (!client) await window.start(); log("login", "opening Google…"); await client.login({ provider: "google" }); }
+  catch (e) { log("ERROR", String((e && e.message) || e)); }
+};
+client = null;
+</script>
+</body>
+</html>

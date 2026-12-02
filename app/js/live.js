@@ -8,7 +8,7 @@ const link = (kind, id, text) => `<a href="https://explorer.solana.com/${kind}/$
 const LS = "turnup_live", load = () => JSON.parse(localStorage.getItem(LS) || "[]"), save = (a) => localStorage.setItem(LS, JSON.stringify(a));
 const hex = (u) => Array.from(u, (b) => b.toString(16).padStart(2, "0")).join("");
 const unhex = (h) => Uint8Array.from(h.match(/../g).map((x) => parseInt(x, 16)));
-const phantom = () => (window.phantom && window.phantom.solana) || window.solana;
+const getPhantom = () => (window.phantom && window.phantom.solana) || window.solana;
 let me = null, staff = null; // staff = { pda, gate } when opened from a staff link
 
 function say(html, bad) { $("msg").innerHTML = `<p class="${bad ? "er" : "ok"}" style="font-weight:600">${html}</p>`; }
@@ -22,7 +22,7 @@ async function send(ixs, kp) {
   const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash();
   t.recentBlockhash = blockhash; t.feePayer = kp ? kp.publicKey : me;
   let raw;
-  if (kp) { t.sign(kp); raw = t.serialize(); } else raw = (await phantom().signTransaction(t)).serialize();
+  if (kp) { t.sign(kp); raw = t.serialize(); } else raw = (await getPhantom().signTransaction(t)).serialize();
   const sig = await conn.sendRawTransaction(raw);
   await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
   say("Confirmed on devnet: " + link("tx", sig));
@@ -30,7 +30,7 @@ async function send(ixs, kp) {
 }
 
 async function doConnect() {
-  const p = phantom();
+  const p = getPhantom();
   if (!p) return say("Install the Phantom wallet extension, switch it to Devnet, then reload.", 1);
   me = (await p.connect()).publicKey; await refresh();
 }

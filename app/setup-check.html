@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TurnUp · Database check</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div id="app">
+  <h1>Database check</h1>
+  <p class="mu">Connects Phantom, signs you in to Supabase, saves your profile and reads the feed. Run this once after the SQL setup.</p>
+  <div id="steps" class="pn"></div>
+  <button class="btn" onclick="check()">Connect Phantom and run check</button>
+</div>
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script>
+const out = (ok, t) => (document.getElementById("steps").innerHTML += `<p class="${ok ? "ok" : "er"}" style="font-weight:600;margin:6px 0">${ok ? "✓" : "✗"} ${t}</p>`);
+async function step(name, fn) { try { const r = await fn(); out(true, name + (r ? " · " + r : "")); return r; } catch (e) { out(false, name + ": " + e.message); throw e; } }
+async function check() {
+  document.getElementById("steps").innerHTML = "";
+  try {
+    if (!TURNUP.SUPABASE_URL || !TURNUP.SUPABASE_ANON_KEY) throw new Error("Fill SUPABASE_URL and SUPABASE_ANON_KEY in js/config.js");
+    const w = await step("Sign in with Solana", () => DB.signIn());
+    await step("Save profile", async () => { await DB.saveProfile(w, { display_name: "Test user" }); });
+    await step("Read the feed", async () => (await DB.feed()).length + " events");
+    await step("Read my profile (private)", async () => (await DB.myProfile(w)).display_name);
+    out(true, "All good. The database is ready.");
+  } catch (e) { out(false, "Stopped. " + e.message); }
+}
+</script>
+</body>
+</html>
