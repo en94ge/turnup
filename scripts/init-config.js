@@ -1,9 +1,10 @@
+global.window = global;
 // One-time platform setup: creates the Config account (platform fee 0.5%, you are the admin).
 // Run from the project root:  node scripts/init-config.js
 const fs = require("fs"), os = require("os");
 const W = require("@solana/web3.js");
 const T = require("../app/js/client.js");
-const CFG = require("../app/js/config.js");
+require("../app/js/config.js"); const CFG = global.TURNUP;
 const kp = W.Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(os.homedir() + "/.config/solana/id.json"))));
 const conn = new W.Connection(CFG.RPC, "confirmed");
 (async () => {
