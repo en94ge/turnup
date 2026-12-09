@@ -1,4 +1,4 @@
-global.window = global;
+global.window = global; // lets the browser config file load in Node
 // One-time platform setup: creates the Config account (platform fee 0.5%, you are the admin).
 // Run from the project root:  node scripts/init-config.js
 const fs = require("fs"), os = require("os");

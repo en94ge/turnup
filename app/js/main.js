@@ -14,7 +14,7 @@ const F = (l, id, x = "") => `<label class=lb>${l}<input class=in id=${id} ${x}>
 const when = (d) => (d ? new Date(d).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Date to be announced");
 const S = { me: null, pk: null, prof: null, feed: [], liked: new Set(), cat: "All", v: "load", ev: null, cm: [], bal: null, tix: [], mine: [], stats: null, alerts: [], ch: null, wd: null, scan: null };
 function toast(m) { const t = $("toast"); t.textContent = m; t.className = "show"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = ""), 3200); }
-function go(v) { S.v = v; render(); scrollTo(0, 0); const a = $("app"); a.classList.remove("pg"); void a.offsetWidth; a.classList.add("pg"); }
+function go(v) { S.v = v; if (v == "manage" && !S.ch && S.ev) { manageLoad(S.ev.id).catch(() => nav("host")); } render(); scrollTo(0, 0); const a = $("app"); a.classList.remove("pg"); void a.offsetWidth; a.classList.add("pg"); }
 async function run(fn) { try { await fn(); } catch (e) { toast(String((e && e.message) || e).slice(0, 140)); console.error(e); } }
 function qr(c) { try { const q = qrcode(0, "M"); q.addData(c); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0 }); } catch (e) { return "<b>" + esc(c) + "</b>"; } }
 function card(e) {
@@ -132,7 +132,7 @@ window.publish = () => run(async () => {
   const { event, staffToken } = await DB.createEvent({ event_pda: pda, chain_event_id: id, creator: S.me, title, description: $("cd2").value, category: $("cc").value, venue: $("cv").value, starts_at: at.toISOString(), price_usdc: price, capacity: cap, banner_url: banner, gate_pubkey: gate.publicKey.toBase58(), organizers: orgs, tx_sig: sig });
   localStorage.setItem("turnup_staff_" + event.id, JSON.stringify({ token: staffToken, gate: hex(gate.secretKey) }));
   const L = JSON.parse(localStorage.getItem("turnup_live") || "[]"); L.push({ pda, title, gate: hex(gate.secretKey) }); localStorage.setItem("turnup_live", JSON.stringify(L));
-  await loadFeed(); S.ev = event; S.stats = []; toast("Event published on Solana"); go("manage");
+  await loadFeed(); toast("Event published on Solana"); try { await manageLoad(event.id); } catch (e) { nav("host"); }
 });
 window.scanFace = () => run(async () => {
   const name = $("vn").value.trim(), phone = $("vi").value.trim(); if (!name || !phone) throw new Error("Enter your name and phone number");
