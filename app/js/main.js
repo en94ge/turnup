@@ -15,7 +15,9 @@ const when = (d) => (d ? new Date(d).toLocaleString([], { weekday: "short", day:
 const S = { me: null, pk: null, prof: null, feed: [], liked: new Set(), cat: "All", v: "load", ev: null, cm: [], bal: null, tix: [], mine: [], stats: null, alerts: [], ch: null, wd: null, scan: null };
 function toast(m) { const t = $("toast"); t.textContent = m; t.className = "show"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = ""), 3200); }
 function go(v) { S.v = v; if (v == "manage" && !S.ch && S.ev) { manageLoad(S.ev.id).catch(() => nav("host")); } render(); scrollTo(0, 0); const a = $("app"); a.classList.remove("pg"); void a.offsetWidth; a.classList.add("pg"); }
-async function run(fn) { try { await fn(); } catch (e) { toast(String((e && e.message) || e).slice(0, 140)); console.error(e); } }
+const FRIENDLY = { "0x7dc": "Only the wallet that created this event can do this. Switch to the creator's wallet in Phantom.", "0xbc4": "A required account is not set up yet. If this is a payout, the platform setup (init-config) has not been run.", "0x1770": "Some details are not valid.", "0x1771": "This event is closed.", "0x1772": "This event is sold out.", "0x1773": "Your wallet is not allowed to do this.", "0x1774": "Already used or approved.", "0x1775": "Not enough tickets are checked in yet.", "0x1776": "The payout is not fully approved yet.", "0x1777": "Nothing to claim.", "0x1778": "A refund is not available yet." };
+const nice = (m) => { const x = /custom program error: (0x[0-9a-f]+)/i.exec(m); return (x && FRIENDLY[x[1].toLowerCase()]) || m; };
+async function run(fn) { try { await fn(); } catch (e) { toast(nice(String((e && e.message) || e)).slice(0, 150)); console.error(e); } }
 function qr(c) { try { const q = qrcode(0, "M"); q.addData(c); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0 }); } catch (e) { return "<b>" + esc(c) + "</b>"; } }
 function card(e) {
   const k = CAT[e.category] || CAT.Other, pc = Math.round((e.tickets_sold / e.capacity) * 100);
@@ -46,7 +48,7 @@ const V = {
   create: () => `<button class=bk onclick="go('host')">${ic("back")} Back</button><h1>Create event</h1>${F("Event title", "ct")}<label class=lb>Category<select class=in id=cc>${["Music", "Sports", "Games", "Tech", "Other"].map((c) => `<option>${c}</option>`).join("")}</select></label>${F("Description", "cd2")}${F("Date and time", "cdt", "type=datetime-local")}${F("Venue", "cv")}<div class=g2>${F("Price (USDC, 0 = free)", "cp", "type=number value=1")}${F("Tickets available", "cn", "type=number value=20")}</div>${F("Co-organizer wallet addresses (optional)", "co", 'placeholder="Everyone must approve payouts"')}<label class=lb>Banner (optional)<input class=in id=cf type=file accept="image/*"></label><button class=btn onclick="publish()">Publish event · approve in Phantom</button><p class=mu>Publishing costs a small network fee (a few cents of devnet SOL).</p>`,
   manage: () => {
     const e = S.ev, c = S.ch; if (!c) return "<p class=mu>Loading…</p>";
-    const price = c.price / 1e6, pc = c.sold ? Math.round((c.checked_in * 100) / c.sold) : 0, orgs = c.organizers.map((o) => o.toBase58()), meIs = orgs.includes(S.me), w = S.wd;
+    const price = c.price / 1e6, pc = c.sold ? Math.round((c.checked_in * 100) / c.sold) : 0, orgs = c.organizers.map((o) => o.toBase58()), meIs = orgs.includes(S.me), isCreator = c.creator.toBase58() === S.me, w = S.wd;
     const st = JSON.parse(localStorage.getItem("turnup_staff_" + e.id) || "null"), base = location.href.split("#")[0];
     const status = c.settled ? "Paid out" : c.cancelled ? "Cancelled · refunds open" : pc >= 80 ? "Unlocked" : "Locked";
     let p = `<div class=pn><h3>Payout</h3>`;
@@ -63,7 +65,7 @@ const V = {
     }
     p += "</div>";
     return `<button class=bk onclick="nav('host')">${ic("back")} Host</button><h1 style="margin-bottom:6px">${esc(e.title)}</h1><p class=mu>${status}</p><div class=g2><div class=st><span class=mu>Registered</span><b>${c.sold}/${c.capacity}</b></div><div class=st><span class=mu>Collected</span><b>$${(c.sold * price).toFixed(2)}</b></div></div>
-    <div class=pn><h3 class=ic>${ic("scan")} Gate</h3><div class=bar style="margin:12px 0"><i style="width:${Math.min(100, pc)}%"></i><u></u></div><p class=mu>${c.checked_in} checked in (${pc}%). Payout unlocks at 80%.</p><button class=btn onclick="openScan()">Open gate scanner</button>${st ? `<button class="btn s" onclick="copyStaff('${base}#gate=${e.event_pda}.${st.gate}.${e.id}.${st.token}')">${ic("link", 16)} Copy staff link</button>` : ""}</div>${p}${meIs && !c.settled && !c.cancelled ? `<button class="btn s" onclick="cancelEvent()">Cancel event (opens refunds)</button>` : ""}`;
+    <div class=pn><h3 class=ic>${ic("scan")} Gate</h3><div class=bar style="margin:12px 0"><i style="width:${Math.min(100, pc)}%"></i><u></u></div><p class=mu>${c.checked_in} checked in (${pc}%). Payout unlocks at 80%.</p><button class=btn onclick="openScan()">Open gate scanner</button>${st ? `<button class="btn s" onclick="copyStaff('${base}#gate=${e.event_pda}.${st.gate}.${e.id}.${st.token}')">${ic("link", 16)} Copy staff link</button>` : ""}</div>${p}${isCreator && !c.settled && !c.cancelled ? `<button class="btn s" onclick="cancelEvent()">Cancel event (opens refunds)</button>` : meIs && !c.settled && !c.cancelled ? `<p class=mu style="margin-top:12px">Only the event creator (${short(c.creator.toBase58())}) can cancel this event.</p>` : ""}`;
   },
 };
 function render() {
